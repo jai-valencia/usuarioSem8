@@ -58,7 +58,9 @@ public class UsuarioController {
 
     // POST /api/usuarios/login
     @PostMapping("/login")
-    public ResponseEntity<String> login(@RequestBody LoginRequest req){
-        return ResponseEntity.ok(service.login(req));
-    }
+public ResponseEntity<UsuarioResponse> login(@RequestBody LoginRequest req){
+    return ResponseEntity.ok(service.login(req));
+}
+
+    
 }

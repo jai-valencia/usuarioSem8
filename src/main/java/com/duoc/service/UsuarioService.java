@@ -1,4 +1,3 @@
-// com/tuapp/usuarios/service/UsuarioService.java
 package com.duoc.service;
 
 import com.duoc.model.Rol;
@@ -79,13 +78,22 @@ public class UsuarioService {
                 .orElseThrow(() -> new EntityNotFoundException("Usuario no encontrado"));
     }
 
-    public String login(LoginRequest req){
+    /**
+     * Corregido: Ahora devuelve UsuarioResponse para que el Front 
+     * tenga los datos del usuario autenticado.
+     */
+    public UsuarioResponse login(LoginRequest req){
+        // 1. Buscar usuario por email
         Usuario u = usuarioRepo.findByEmail(req.getEmail())
-                .orElseThrow(() -> new EntityNotFoundException("Credenciales inválidas"));
-        if (!encoder.matches(req.getPassword(), u.getHashContrasena()))
+                .orElseThrow(() -> new IllegalArgumentException("Credenciales inválidas"));
+
+        // 2. Validar contraseña con el encoder
+        if (!encoder.matches(req.getPassword(), u.getHashContrasena())) {
             throw new IllegalArgumentException("Credenciales inválidas");
-        // Delega el token al controller (o inyecta JwtService aquí si prefieres)
-        return "OK";
+        }
+
+        // 3. Retornar el DTO de respuesta
+        return toResponse(u);
     }
 
     private UsuarioResponse toResponse(Usuario u){
@@ -98,16 +106,18 @@ public class UsuarioService {
         r.setTelefono(u.getTelefono());
         r.setEstado(u.getEstado());
         r.setFechaCreacion(u.getFechaCreacion());
-        if (u.getRoles()!=null){
-            r.setRoles(u.getRoles().stream().map(Rol::getNombreRol).collect(Collectors.toSet()));
+        if (u.getRoles() != null){
+            r.setRoles(u.getRoles().stream()
+                    .map(Rol::getNombreRol)
+                    .collect(Collectors.toSet()));
         }
         return r;
     }
 
     public List<UsuarioResponse> listarTodos() {
-    return usuarioRepo.findAll()
-            .stream()
-            .map(this::toResponse)
-            .toList();
+        return usuarioRepo.findAll()
+                .stream()
+                .map(this::toResponse)
+                .toList();
     }
 }
